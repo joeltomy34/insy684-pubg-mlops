@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PUBG Cheater Check</title>
+  <style>
+    :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e3e1dc;
+            --accent:#c8641e; --ok:#2f7d4f; --bad:#b3261e; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+    header { padding:28px 32px 8px; max-width:1100px; margin:auto; }
+    header h1 { margin:0; font-size:26px; letter-spacing:-.3px; }
+    header p { margin:6px 0 0; color:var(--muted); }
+    main { max-width:1100px; margin:auto; padding:16px 32px 48px; display:grid; grid-template-columns: 1.3fr 1fr; gap:24px; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:22px; }
+    .presets { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; font-size:14px; }
+    .presets a { padding:6px 12px; border:1px solid var(--line); border-radius:999px; color:var(--ink); text-decoration:none; }
+    .presets a:hover { border-color:var(--accent); color:var(--accent); }
+    .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:12px 14px; }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr 1fr; } }
+    label { font-size:13px; font-weight:600; display:block; margin-bottom:4px; }
+    small { color:var(--muted); font-size:11.5px; }
+    input, select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font-size:14px; background:#fff; }
+    input:focus, select:focus { outline:2px solid var(--accent); border-color:transparent; }
+    button { margin-top:18px; background:var(--ink); color:#fff; border:0; padding:11px 20px; border-radius:8px; font-size:15px; cursor:pointer; }
+    button:hover { background:var(--accent); }
+    .errors { background:#fbeceb; color:var(--bad); border-radius:8px; padding:12px 16px; margin-bottom:14px; font-size:14px; }
+    .errors ul { margin:0; padding-left:18px; }
+    .verdict { font-size:22px; font-weight:700; margin:4px 0 6px; }
+    .verdict.ok { color:var(--ok); } .verdict.bad { color:var(--bad); }
+    .meter { height:10px; background:var(--line); border-radius:99px; overflow:hidden; margin:14px 0 4px; }
+    .meter span { display:block; height:100%; }
+    .kv { display:flex; justify-content:space-between; font-size:14px; padding:6px 0; border-bottom:1px solid var(--line); }
+    .kv b { font-variant-numeric: tabular-nums; }
+    h3 { font-size:15px; margin:20px 0 8px; }
+    .reason { font-size:14px; padding:8px 0; border-bottom:1px solid var(--line); }
+    .reason .n { color:var(--muted); font-size:12.5px; }
+    .empty { color:var(--muted); font-size:14px; line-height:1.5; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>PUBG Cheater Check</h1>
+  <p>Enter one player's end-of-match stats. The model scores how far they are from normal play.</p>
+</header>
+<main>
+  <section class="card">
+    <div class="presets">Try:
+      <a href="/?preset=typical">Typical player</a>
+      <a href="/?preset=aimbot">Aimbot-like</a>
+      <a href="/?preset=speedhack">Speed / loot hack</a>
+    </div>
+    {% if errors %}
+      <div class="errors"><b>Please fix:</b><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    <form method="post" novalidate>
+      <div class="grid">
+        {% for name, label, kind, default, help in fields %}
+          <div>
+            <label for="{{ name }}">{{ label }}</label>
+            {% if kind == "select" %}
+              <select id="{{ name }}" name="{{ name }}">
+                {% for m in match_types %}<option value="{{ m }}" {% if values[name] == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+              </select>
+            {% else %}
+              <input id="{{ name }}" name="{{ name }}" value="{{ values[name] }}" inputmode="decimal">
+            {% endif %}
+            {% if help %}<small>{{ help }}</small>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      <button type="submit">Check player</button>
+    </form>
+  </section>
+
+  <section class="card">
+    {% if result %}
+      <div class="verdict {{ 'bad' if result.is_flagged else 'ok' }}">{{ result.verdict }}</div>
+      <div class="empty">More unusual than <b>{{ '%.1f' % result.percentile }}%</b> of normal players.</div>
+      {% set ratio = (result.suspicion_score / result.threshold) %}
+      <div class="meter"><span style="width: {{ [ratio * 50, 100] | min }}%; background: {{ 'var(--bad)' if result.is_flagged else 'var(--ok)' }}"></span></div>
+      <small>Bar midpoint = review threshold</small>
+      <div class="kv"><span>Suspicion score</span><b>{{ '%.3f' % result.suspicion_score }}</b></div>
+      <div class="kv"><span>Review threshold</span><b>{{ '%.3f' % result.threshold }}</b></div>
+      <div class="kv"><span>Model version</span><b>v{{ result.model_version }}</b></div>
+      <h3>What stood out most</h3>
+      {% for r in result.reasons %}
+        <div class="reason"><b>{{ r.label }}</b>: {{ r.actual }}
+          <div class="n">a normal player like this would be around {{ r.expected }} &middot; {{ (r.share_of_error * 100) | round | int }}% of the score</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">The verdict appears here. A player is flagged when their score is in the top 1% of normal players, the budget a moderation team can review.</div>
+    {% endif %}
+  </section>
+</main>
+</body>
+</html>
