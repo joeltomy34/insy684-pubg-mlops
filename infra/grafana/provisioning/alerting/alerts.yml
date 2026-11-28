@@ -1,0 +1,162 @@
+# Grafana alert rules (provisioned as code). They appear under Alerting -> Alert rules.
+# SQL queries returning one numeric value are evaluated directly by the threshold expression.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: pubg-model-health
+    folder: PUBG Monitoring
+    interval: 30s
+    rules:
+      - uid: pubg-data-drift
+        title: Data drift detected (Evidently)
+        condition: C
+        for: 30s
+        noDataState: OK
+        execErrState: Alerting
+        labels: {severity: warning, team: ml}
+        annotations:
+          summary: "More than half of the monitored columns drifted from the training reference"
+          description: "Latest drift share {{ $$values.A }}. The monitor triggers retraining when drift is sustained."
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: monitoring-db
+            model:
+              refId: A
+              rawQuery: true
+              editorMode: code
+              format: table
+              rawSql: >-
+                SELECT COALESCE((SELECT drift_share FROM monitoring_metrics
+                WHERE created_at > NOW() - INTERVAL '5 minutes' ORDER BY id DESC LIMIT 1), 0) AS drift_share
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0.5]}
+
+      - uid: pubg-flag-rate
+        title: Flag rate far above review budget
+        condition: C
+        for: 30s
+        noDataState: OK
+        execErrState: Alerting
+        labels: {severity: warning, team: ml}
+        annotations:
+          summary: "The model flags more than 5% of players (budget is 1%)"
+          description: "Flag rate {{ $$values.A }} - honest players are probably being flagged after a change in play."
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: monitoring-db
+            model:
+              refId: A
+              rawQuery: true
+              editorMode: code
+              format: table
+              rawSql: >-
+                SELECT COALESCE((SELECT flag_rate FROM monitoring_metrics
+                WHERE created_at > NOW() - INTERVAL '5 minutes' ORDER BY id DESC LIMIT 1), 0) AS flag_rate
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0.05]}
+
+      - uid: pubg-retraining
+        title: Automatic retraining triggered
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Alerting
+        labels: {severity: info, team: ml}
+        annotations:
+          summary: "The drift monitor started the Prefect retraining flow"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: monitoring-db
+            model:
+              refId: A
+              rawQuery: true
+              editorMode: code
+              format: table
+              rawSql: >-
+                SELECT COUNT(*)::float AS retrains FROM retraining_events
+                WHERE status = 'triggered' AND created_at > NOW() - INTERVAL '10 minutes'
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0]}
+
+  - orgId: 1
+    name: pubg-api-health
+    folder: PUBG Monitoring
+    interval: 30s
+    rules:
+      - uid: pubg-api-errors
+        title: API error rate above 5%
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Alerting
+        labels: {severity: critical, team: ml}
+        annotations:
+          summary: "More than 5% of /predict requests fail"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                sum(rate(pubg_api_requests_total{endpoint="/predict",status=~"4..|5.."}[2m]))
+                / clamp_min(sum(rate(pubg_api_requests_total{endpoint="/predict"}[2m])), 1e-9)
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0.05]}
+
+      - uid: pubg-api-latency
+        title: API p95 latency above 500 ms
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Alerting
+        labels: {severity: warning, team: ml}
+        annotations:
+          summary: "p95 latency of /predict is above 500 ms"
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: >-
+                histogram_quantile(0.95, sum by (le) (rate(pubg_api_request_latency_seconds_bucket{endpoint="/predict"}[2m])))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: {type: gt, params: [0.5]}
