@@ -1,0 +1,27 @@
+# secrets
+.env
+*.env.local
+
+# data and generated artifacts (download train_V2.csv from Kaggle into data/raw/)
+data/raw/*
+!data/raw/.gitkeep
+mlruns/
+mlartifacts/
+shared/
+*.db
+monitoring.db
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+venv/
+.venv/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

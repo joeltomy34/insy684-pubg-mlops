@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pubg"
+version = "1.0.0"
+description = "Shared library for the PUBG cheater detection MLOps project (INSY 684)"
+requires-python = ">=3.11"
+# Light core deps only; each service's requirements.txt adds what it needs (torch, mlflow, ...).
+dependencies = ["numpy>=1.26,<2.1", "pandas>=2.2,<2.4", "scikit-learn>=1.5", "sqlalchemy>=2.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008"]   # FastAPI's Depends()/Body() defaults
+
+[tool.ruff.lint.per-file-ignores]
+"infra/grafana/build_dashboard.py" = ["E501"]   # long PromQL / SQL strings
+
+[tool.ruff.lint.isort]
+known-first-party = ["pubg", "app", "training", "monitoring"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+markers = ["integration: needs Docker (starts the API container)"]
+addopts = "-m 'not integration'"

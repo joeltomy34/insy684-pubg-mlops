@@ -1,0 +1,7 @@
+evidently==0.4.40
+numpy==2.0.2
+pandas==2.3.3
+scikit-learn==1.9.1
+SQLAlchemy==2.0.43
+psycopg2-binary==2.9.13
+requests==2.34.2
