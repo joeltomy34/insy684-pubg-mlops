@@ -53,3 +53,10 @@ jobs:
       - name: Start the API container and send it requests
         run: pytest -v -m integration
         env: {API_IMAGE: "pubg-mlops-api:test"}
+
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml
+        run: cp .env.example .env && docker compose config -q
