@@ -2,8 +2,8 @@
 
 **INSY 684 final project.** An autoencoder flags suspicious *PUBG* player-matches (aimbots, ESP/wallhacks, speed and loot hacks). Around it is a full production loop: orchestrated training, experiment tracking, a model registry, a containerised API and frontend, monitoring under simulated traffic, and drift-triggered retraining.
 
-![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg) ![CD](https://github.com/OWNER/REPO/actions/workflows/cd.yml/badge.svg)
-<!-- replace OWNER/REPO with your GitHub path -->
+![CI](https://github.com/joeltomy34/insy684-pubg-mlops/actions/workflows/ci.yml/badge.svg) ![CD](https://github.com/joeltomy34/insy684-pubg-mlops/actions/workflows/cd.yml/badge.svg)
+
 
 ---
 
@@ -45,7 +45,7 @@ The full diagram, and the step-by-step path of one request from the frontend to 
 **Requirements:** Docker Desktop (give it **at least 6 GB of memory**: Settings → Resources), and git.
 
 ```bash
-git clone https://github.com/OWNER/REPO.git && cd REPO
+git clone https://github.com/joeltomy34/insy684-pubg-mlops.git && cd insy684-pubg-mlops
 cp .env.example .env               # then edit the passwords in .env
 # Optional but recommended: put Kaggle's train_V2.csv in data/raw/  (see "Data" below)
 docker compose up -d --build       # or: make up
