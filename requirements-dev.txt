@@ -1,0 +1,9 @@
+# Everything needed to run lint + unit tests locally and in CI (CPU torch via --extra-index-url in CI)
+-r training/requirements.txt
+-r api/requirements.txt
+-r monitoring/requirements.txt
+-r frontend/requirements.txt
+torch==2.15.*
+httpx==0.29.0
+pytest==8.4.2
+ruff==0.14.5

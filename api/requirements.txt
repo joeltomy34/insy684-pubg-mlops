@@ -1,0 +1,10 @@
+# torch is installed separately in the Dockerfile from the CPU-only wheel index
+mlflow==3.1.4
+fastapi==0.115.14
+uvicorn[standard]==0.54.0
+prometheus-client==0.26.0
+numpy==2.0.2
+pandas==2.3.3
+scikit-learn==1.9.1
+SQLAlchemy==2.0.43
+psycopg2-binary==2.9.13
